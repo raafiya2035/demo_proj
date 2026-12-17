@@ -1,0 +1,140 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f7f5f0">
+    <title>Daylist — make room for what matters</title>
+    <link rel="stylesheet" href="{% static 'home/styles.css' %}">
+</head>
+<body>
+    <div class="page-shell">
+        <header class="topbar">
+            <a class="brand" href="{% url 'home' %}" aria-label="Daylist home">
+                <span class="brand-mark" aria-hidden="true">d.</span>
+                <span>daylist</span>
+            </a>
+            <span class="topbar-note"><span class="status-dot"></span> A little progress goes a long way</span>
+        </header>
+
+        <main class="main-content">
+            <section class="intro">
+                <div class="intro-copy">
+                    <p class="eyebrow">YOUR SPACE, YOUR PACE</p>
+                    <h1>Make room for<br><span>what matters.</span></h1>
+                    <p class="intro-text">One thing at a time. Add a task, find your rhythm, and enjoy the little wins.</p>
+                </div>
+                <div class="progress-card" aria-label="{{ completed_count }} of {{ total_count }} tasks completed">
+                    <div class="progress-ring" style="--progress: {% if total_count %}{% widthratio completed_count total_count 100 %}{% else %}0{% endif %}%">
+                        <div class="progress-ring-inner">
+                            <span class="progress-number">{{ completed_count }}</span>
+                            <span class="progress-caption">done</span>
+                        </div>
+                    </div>
+                    <div>
+                        <p class="progress-title">{% if active_count %}You're doing great{% else %}All caught up{% endif %}</p>
+                        <p class="progress-subtitle">{% if active_count %}{{ active_count }} task{{ active_count|pluralize }} left to go{% else %}Take a moment to celebrate{% endif %}</p>
+                    </div>
+                    <span class="sparkle" aria-hidden="true">✦</span>
+                </div>
+            </section>
+
+            <section class="workspace" aria-label="Your task list">
+                <div class="task-column">
+                    <div class="section-heading">
+                        <div>
+                            <p class="eyebrow">YOUR TO-DO LIST</p>
+                            <h2>Today’s focus <span class="count-pill">{{ active_count }}</span></h2>
+                        </div>
+                        <span class="date-label">A fresh start, any day</span>
+                    </div>
+
+                    <nav class="filters" aria-label="Filter tasks">
+                        <a class="filter-link {% if active_filter == 'all' %}is-active{% endif %}" href="{% url 'home' %}">All <span>{{ total_count }}</span></a>
+                        <a class="filter-link {% if active_filter == 'active' %}is-active{% endif %}" href="{% url 'home' %}?filter=active">To do <span>{{ active_count }}</span></a>
+                        <a class="filter-link {% if active_filter == 'completed' %}is-active{% endif %}" href="{% url 'home' %}?filter=completed">Done <span>{{ completed_count }}</span></a>
+                    </nav>
+
+                    <div class="task-list">
+                        {% for task in tasks %}
+                            <article class="task-card {% if task.completed %}is-complete{% endif %}" style="--item: {{ forloop.counter0 }}">
+                                <form class="toggle-form" method="post" action="{% url 'toggle_task' task.id %}">
+                                    {% csrf_token %}
+                                    <button class="check-button" type="submit" aria-label="{% if task.completed %}Mark {{ task.title }} as not done{% else %}Mark {{ task.title }} as done{% endif %}" title="{% if task.completed %}Mark as to do{% else %}Mark as done{% endif %}">
+                                        <span aria-hidden="true">{% if task.completed %}✓{% endif %}</span>
+                                    </button>
+                                </form>
+                                <div class="task-copy">
+                                    <h3>{{ task.title }}</h3>
+                                    {% if task.description %}<p>{{ task.description }}</p>{% endif %}
+                                    <p class="task-meta">
+                                        {{ task.get_priority_display }} priority
+                                        {% if task.due_date %} · Due {{ task.due_date|date:"M j, Y" }}{% endif %}
+                                    </p>
+                                </div>
+                                <a class="edit-link" href="{% url 'edit_task' task.id %}">Edit</a>
+                                <form method="post" action="{% url 'delete_task' task.id %}">
+                                    {% csrf_token %}
+                                    <button class="delete-button" type="submit" aria-label="Delete {{ task.title }}" title="Delete task">
+                                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M5 7l1 14h12l1-14M9 7V4h6v3"/></svg>
+                                    </button>
+                                </form>
+                            </article>
+                        {% empty %}
+                            <div class="empty-state">
+                                <span class="empty-icon" aria-hidden="true">{% if active_filter == 'completed' %}✦{% else %}☀{% endif %}</span>
+                                <h3>{% if active_filter == 'completed' %}Nothing checked off just yet{% elif active_filter == 'active' %}You’re all clear{% else %}A clean slate{% endif %}</h3>
+                                <p>{% if active_filter == 'completed' %}Finish a task and it’ll show up here.{% elif active_filter == 'active' %}No tasks left to do. Enjoy the breathing room!{% else %}Add your first task below and get the ball rolling.{% endif %}</p>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <aside class="add-column">
+                    <div class="add-card">
+                        <div class="add-card-heading">
+                            <span class="add-icon" aria-hidden="true">+</span>
+                            <div>
+                                <p class="eyebrow">START SMALL</p>
+                                <h2>Add a task</h2>
+                            </div>
+                        </div>
+                        {% if messages %}
+                            <div class="messages" role="status">
+                                {% for message in messages %}<p class="message {% if message.tags %}message-{{ message.tags }}{% endif %}">{{ message }}</p>{% endfor %}
+                            </div>
+                        {% endif %}
+                        <form class="add-form" method="post" action="{% url 'add_task' %}">
+                            {% csrf_token %}
+                            <label for="task-title">What would you like to do?</label>
+                            <input id="task-title" name="title" type="text" maxlength="200" placeholder="e.g. Take a proper lunch break" required>
+                            <label for="task-description">A little detail <span>(optional)</span></label>
+                            <textarea id="task-description" name="description" rows="3" placeholder="Add a note to future you…"></textarea>
+                            <label for="task-priority">Priority</label>
+                            <select id="task-priority" name="priority">
+                                <option value="low">Low</option>
+                                <option value="medium" selected>Medium</option>
+                                <option value="high">High</option>
+                            </select>
+                            <label for="task-due-date">Due date <span>(optional)</span></label>
+                            <input id="task-due-date" name="due_date" type="date">
+                            <button class="add-button" type="submit">
+                                <span>Add to my list</span>
+                                <span class="button-arrow" aria-hidden="true">→</span>
+                            </button>
+                        </form>
+                        <p class="gentle-note"><span aria-hidden="true">✿</span> You don’t have to do it all at once.</p>
+                    </div>
+                    <div class="tip-card">
+                        <span class="tip-mark" aria-hidden="true">“</span>
+                        <p>Progress is progress, no matter how small.</p>
+                        <span class="tip-caption">A gentle reminder</span>
+                    </div>
+                </aside>
+            </section>
+        </main>
+        <footer class="footer"><span>Made for your everyday moments</span><span class="footer-heart" aria-hidden="true">♥</span></footer>
+    </div>
+</body>
+</html>

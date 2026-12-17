@@ -1,0 +1,56 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Edit task — Daylist</title>
+    <link rel="stylesheet" href="{% static 'home/styles.css' %}">
+</head>
+<body>
+    <div class="page-shell">
+        <header class="topbar">
+            <a class="brand" href="{% url 'home' %}" aria-label="Daylist home">
+                <span class="brand-mark" aria-hidden="true">d.</span>
+                <span>daylist</span>
+            </a>
+        </header>
+        <main class="main-content">
+            <section class="add-card">
+                <div class="add-card-heading">
+                    <span class="add-icon" aria-hidden="true">✎</span>
+                    <div>
+                        <p class="eyebrow">MAKE A CHANGE</p>
+                        <h2>Edit task</h2>
+                    </div>
+                </div>
+                {% if messages %}
+                    <div class="messages" role="status">
+                        {% for message in messages %}<p class="message {% if message.tags %}message-{{ message.tags }}{% endif %}">{{ message }}</p>{% endfor %}
+                    </div>
+                {% endif %}
+                <form class="add-form" method="post">
+                    {% csrf_token %}
+                    <label for="task-title">Task name</label>
+                    <input id="task-title" name="title" type="text" maxlength="200" value="{{ form_data.title }}" required>
+                    <label for="task-description">A little detail <span>(optional)</span></label>
+                    <textarea id="task-description" name="description" rows="3">{{ form_data.description }}</textarea>
+                    <label for="task-priority">Priority</label>
+                    <select id="task-priority" name="priority">
+                        {% for value, label in priorities %}
+                            <option value="{{ value }}" {% if form_data.priority == value %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                    <label for="task-due-date">Due date <span>(optional)</span></label>
+                    <input id="task-due-date" name="due_date" type="date" value="{{ form_data.due_date }}">
+                    <button class="add-button" type="submit">
+                        <span>Save changes</span>
+                        <span class="button-arrow" aria-hidden="true">→</span>
+                    </button>
+                </form>
+                <p class="gentle-note"><a href="{% url 'home' %}">Cancel and return to your list</a></p>
+            </section>
+        </main>
+    </div>
+</body>
+</html>
